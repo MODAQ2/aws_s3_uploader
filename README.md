@@ -40,3 +40,7 @@ sudo make install
 #this installs the sdk libraries in /usr/local/
 
 ```
+
+This repo requires the bag_recorder node to be running. 
+
+https://github.com/NREL-MODAQ2/bag_recorder
