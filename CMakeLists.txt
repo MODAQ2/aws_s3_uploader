@@ -8,6 +8,7 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rosbag2_interfaces REQUIRED)
 find_package(modaq_messages REQUIRED)
 find_package(AWSSDK REQUIRED COMPONENTS s3)
 
@@ -18,7 +19,7 @@ include_directories(
 add_executable(aws_s3_uploader src/aws_s3_uploader.cpp)
 
 
-ament_target_dependencies(aws_s3_uploader rclcpp std_msgs modaq_messages AWSSDK)
+ament_target_dependencies(aws_s3_uploader rclcpp std_msgs modaq_messages AWSSDK rosbag2_interfaces)
 install(TARGETS aws_s3_uploader
   DESTINATION lib/${PROJECT_NAME})
 
