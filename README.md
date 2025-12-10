@@ -43,4 +43,4 @@ sudo make install
 
 This repo requires the bag_recorder node to be running. 
 
-https://github.com/NREL-MODAQ2/bag_recorder
+https://github.com/MODAQ2/bag_recorder
