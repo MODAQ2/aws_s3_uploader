@@ -13,10 +13,14 @@ public:
     S3UploaderNode(Aws::SDKOptions &options) : Node("s3_uploader_node"), aws_options_(options)
     {
         initializeAwsSdk();
-        this->declare_parameter<std::string>("filePrefix", "/m2_bag/");
+        this->declare_parameter<std::string>("filePrefix", "/csv_test/");
         this->get_parameter("filePrefix", file_prefix_);
-        this->declare_parameter<std::string>("bucketName", "m1-m2-comparison");
+        this->declare_parameter<std::string>("bucketName", "surfwec-dev");
         this->get_parameter("bucketName", bucket_name_);
+        this->declare_parameter<bool>("upload_mcap", false);
+        upload_mcap = this->get_parameter("upload_mcap").as_bool();
+        this->declare_parameter<bool>("upload_csv", true);
+        upload_csv = this->get_parameter("upload_csv").as_bool();
 
 
         subscriber_ = this->create_subscription<rosbag2_interfaces::msg::WriteSplitEvent>(
@@ -33,14 +37,23 @@ public:
 private:
     void initializeAwsSdk()
     {
-        client_config_ = Aws::S3::S3ClientConfiguration();
-        client_config_.region = "us-west-2";
-        s3_client_ = std::make_shared<Aws::S3::S3Client>(client_config_);
+        // Uses default credentials from ~/.aws/credentials and config from ~/.aws/config
+        s3_client_ = std::make_shared<Aws::S3::S3Client>();
     }
 
     void uploadCallback(const rosbag2_interfaces::msg::WriteSplitEvent::SharedPtr msg)
     {
         const std::string file_name = msg->closed_file;
+
+        bool is_mcap = file_name.find(".mcap") != std::string::npos;
+        bool is_csv = file_name.find(".csv") != std::string::npos;
+
+
+        if ((is_mcap && !upload_mcap) || (is_csv && !upload_csv))
+        {
+            RCLCPP_INFO(this->get_logger(), "Skipping upload for: %s", file_name.c_str());
+            return;
+        }
 
         RCLCPP_INFO(this->get_logger(), "filepath to upload: %s", file_name.c_str());
 
@@ -85,6 +98,8 @@ private:
     rclcpp::Subscription<rosbag2_interfaces::msg::WriteSplitEvent>::SharedPtr subscriber_;
     std::string file_prefix_;
     std::string bucket_name_;
+    bool upload_mcap;
+    bool upload_csv;
 };
 
 // Main entry point
