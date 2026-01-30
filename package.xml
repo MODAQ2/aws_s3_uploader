@@ -4,7 +4,7 @@
   <name>aws_s3_uploader</name>
   <version>0.0.1</version>
   <description>ros package for uploading files to AWS S3 buckets</description>
-  <maintainer email="casey.nichols@nrel.gov">m2</maintainer>
+  <maintainer email="casey.nichols@nlr.gov">m2</maintainer>
   <license>BSD-3-Clause</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
