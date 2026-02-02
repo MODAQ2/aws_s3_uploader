@@ -21,7 +21,8 @@ public:
         upload_mcap = this->get_parameter("upload_mcap").as_bool();
         this->declare_parameter<bool>("upload_csv", true);
         upload_csv = this->get_parameter("upload_csv").as_bool();
-
+        this->declare_parameter<bool>("delete_csv_on_success", false);
+        del_csv = this->get_parameter("delete_csv_on_success").as_bool();
 
         subscriber_ = this->create_subscription<rosbag2_interfaces::msg::WriteSplitEvent>(
             "/events/write_split", 10,
@@ -80,7 +81,10 @@ private:
 
         if (outcome.IsSuccess())
         {
-            RCLCPP_INFO(this->get_logger(), "Uploaded file '%s' to bucket '%s'", file_name.c_str(), bucket_name.c_str());
+            RCLCPP_INFO(this->get_logger(), "Uploaded file '%s' to bucket '%s' ; deleting: '%s' ", file_name.c_str(), bucket_name.c_str(), del_csv?"true":"false");
+            if (del_csv){
+                std::remove(file_name.c_str());
+            }
         }
         else
         {
@@ -100,6 +104,7 @@ private:
     std::string bucket_name_;
     bool upload_mcap;
     bool upload_csv;
+    bool del_csv;
 };
 
 // Main entry point
