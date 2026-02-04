@@ -6,6 +6,9 @@
 #include <rosbag2_interfaces/msg/write_split_event.hpp>
 #include <fstream>
 #include <filesystem>
+#include <signal.h>
+#include <chrono>
+#include <thread>
 
 class S3UploaderNode : public rclcpp::Node
 {
@@ -58,38 +61,74 @@ private:
 
         RCLCPP_INFO(this->get_logger(), "filepath to upload: %s", file_name.c_str());
 
-        const Aws::String aws_file_name(file_name.c_str());
-        const Aws::String bucket_name(bucket_name_); // <-- Change this
-
-        Aws::S3::Model::PutObjectRequest request;
-        request.SetBucket(bucket_name);
+        const Aws::String bucket_name(bucket_name_);
         std::filesystem::path file_path(file_name);
-        Aws::String object_key = file_prefix_ + file_path.filename().string().c_str(); // Just the file name
-        request.SetKey(object_key);
+        Aws::String object_key = file_prefix_ + file_path.filename().string().c_str();
 
-        std::shared_ptr<Aws::IOStream> input_data =
-            Aws::MakeShared<Aws::FStream>("UploadTag", file_name.c_str(), std::ios_base::in | std::ios_base::binary);
+        // Retry upload with exponential backoff
+        const int max_retries = 3;
+        int retry_delay_ms = 5000;
 
-        if (!*input_data)
+        for (int attempt = 0; attempt < max_retries; attempt++)
         {
-            RCLCPP_ERROR(this->get_logger(), "Failed to read file: %s", file_name.c_str());
-            return;
-        }
+            if (attempt > 0)
+            {
+                RCLCPP_WARN(this->get_logger(), "Retrying upload (attempt %d/%d) after %dms...", 
+                           attempt + 1, max_retries, retry_delay_ms);
+                std::this_thread::sleep_for(std::chrono::milliseconds(retry_delay_ms));
+                retry_delay_ms *= 2; // Exponential backoff
+            }
 
-        request.SetBody(input_data);
-        auto outcome = s3_client_->PutObject(request);
+            // Recreate S3 client on retry to handle connection issues
+            if (attempt > 0)
+            {
+                s3_client_ = std::make_shared<Aws::S3::S3Client>();
+            }
 
-        if (outcome.IsSuccess())
-        {
-            RCLCPP_INFO(this->get_logger(), "Uploaded file '%s' to bucket '%s' ; deleting: '%s' ", file_name.c_str(), bucket_name.c_str(), del_csv?"true":"false");
-            if (del_csv){
-                std::remove(file_name.c_str());
+            Aws::S3::Model::PutObjectRequest request;
+            request.SetBucket(bucket_name);
+            request.SetKey(object_key);
+
+            std::shared_ptr<Aws::IOStream> input_data =
+                Aws::MakeShared<Aws::FStream>("UploadTag", file_name.c_str(), 
+                                             std::ios_base::in | std::ios_base::binary);
+
+            if (!*input_data)
+            {
+                RCLCPP_ERROR(this->get_logger(), "Failed to read file: %s", file_name.c_str());
+                return;
+            }
+
+            request.SetBody(input_data);
+            auto outcome = s3_client_->PutObject(request);
+
+            if (outcome.IsSuccess())
+            {
+                RCLCPP_INFO(this->get_logger(), "Uploaded file '%s' to bucket '%s' ; deleting: '%s' ", 
+                           file_name.c_str(), bucket_name.c_str(), del_csv?"true":"false");
+                if (del_csv){
+                    std::remove(file_name.c_str());
+                }
+                return; // Success - exit retry loop
+            }
+            else
+            {
+                RCLCPP_ERROR(this->get_logger(), "Failed to upload (attempt %d/%d): %s", 
+                            attempt + 1, max_retries, outcome.GetError().GetMessage().c_str());
+                
+                // Don't retry if it's not a network error
+                auto error_type = outcome.GetError().GetErrorType();
+                if (error_type != Aws::S3::S3Errors::NETWORK_CONNECTION &&
+                    error_type != Aws::S3::S3Errors::REQUEST_TIMEOUT)
+                {
+                    RCLCPP_ERROR(this->get_logger(), "Non-retryable error, giving up");
+                    return;
+                }
             }
         }
-        else
-        {
-            RCLCPP_ERROR(this->get_logger(), "Failed to upload: %s", outcome.GetError().GetMessage().c_str());
-        }
+
+        RCLCPP_ERROR(this->get_logger(), "Failed to upload '%s' after %d attempts", 
+                    file_name.c_str(), max_retries);
     }
 
     void cleanupAwsSdk()
@@ -110,6 +149,9 @@ private:
 // Main entry point
 int main(int argc, char *argv[])
 {
+    // Ignore SIGPIPE to prevent crashes when writing to broken network connections
+    signal(SIGPIPE, SIG_IGN);
+
     Aws::SDKOptions options;
     Aws::InitAPI(options); // <-- Initialize here
 
