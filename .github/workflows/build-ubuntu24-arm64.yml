@@ -1,0 +1,48 @@
+name: Ubuntu 24.04 ARM64
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          path: src/aws_s3_uploader
+
+      - name: Setup ROS 2 Jazzy
+        uses: ros-tooling/setup-ros@v0.7
+        with:
+          required-ros-distributions: jazzy
+
+      - name: Install AWS SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libcurl4-openssl-dev \
+            libssl-dev \
+            uuid-dev \
+            zlib1g-dev \
+            libpulse-dev \
+            libaws-cpp-sdk-all-dev
+
+      - name: Clone modaq_messages
+        uses: actions/checkout@v4
+        with:
+          repository: MODAQ2/modaq_messages
+          path: src/modaq_messages
+
+      - name: Build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --packages-up-to aws_s3_uploader
+        shell: bash
