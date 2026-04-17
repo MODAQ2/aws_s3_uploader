@@ -51,11 +51,11 @@ jobs:
           make
           sudo make install
 
-      - name: Clone modaq_messages
+      - name: Clone m2_core
         uses: actions/checkout@v4
         with:
-          repository: MODAQ2/modaq_messages
-          path: src/modaq_messages
+          repository: MODAQ2/m2_core
+          path: m2_core/src/modaq_messages
 
       - name: Build
         run: |
