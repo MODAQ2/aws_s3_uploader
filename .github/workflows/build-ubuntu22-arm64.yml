@@ -24,6 +24,11 @@ jobs:
         with:
           required-ros-distributions: humble
 
+      - name: Install ros2bag
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ros-humble-ros2bag ros-humble-rosbag2-storage-default-plugins
+
       - name: Install AWS SDK prerequisites
         run: |
           sudo apt-get update

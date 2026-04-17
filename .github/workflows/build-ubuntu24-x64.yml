@@ -24,6 +24,11 @@ jobs:
         with:
           required-ros-distributions: jazzy
 
+      - name: Install ros2bag
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ros-jazzy-ros2bag ros-jazzy-rosbag2-storage-default-plugins
+
       - name: Install AWS SDK prerequisites
         run: |
           sudo apt-get update
