@@ -67,3 +67,9 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           colcon build --packages-up-to aws_s3_uploader
         shell: bash
+        
+      - name: Confirm Build
+        run: | 
+          ls -a
+          tree
+        shell : bash
