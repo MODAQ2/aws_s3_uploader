@@ -60,10 +60,16 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: MODAQ2/m2_core
-          path: m2_core/src/modaq_messages
+          path: src/m2_core
 
       - name: Build
         run: |
           source /opt/ros/humble/setup.bash
           colcon build --packages-up-to aws_s3_uploader
         shell: bash
+        
+      - name: Confirm Build
+        run: | 
+          ls -a
+          tree
+        shell : bash
