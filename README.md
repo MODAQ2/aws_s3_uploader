@@ -13,7 +13,7 @@ MODAQ 2 package for uploading data to AWS S3 buckets
 
 
 
-If we make this subscribe to /event/write_split, we can see we=hen an mcap file is closed and ready to be uploaded:
+If we make this subscribe to /event/write_split, we can see when an mcap file is closed and ready to be uploaded:
 
 
 ros2 topic echo /events/write_split
@@ -23,7 +23,7 @@ opened_file: /home/m2/Data/Bag_2024_10_19_16_45_35/Bag_2024_10_19_16_45_35_2.mca
 
 
 
-AWS S3 SDK Build Instructions (April 2025):
+### AWS S3 SDK Build Instructions:
 
 ```bash
 #install prereq's
@@ -53,3 +53,7 @@ sudo make install
 This repo requires the bag_recorder node to be running. 
 
 https://github.com/MODAQ2/bag_recorder
+
+
+## csv uploader
+You can also use this ros2 package to upload status csv's to S3 for MODAQ:Web. Everytime a CSV is finished, publish the file path to /events/write_split like the bag recorder does for MCAP files. A status_logger ros2 node for generating the downsampled csv files is coming soon!
