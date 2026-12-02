@@ -15,11 +15,16 @@ class S3UploaderNode : public rclcpp::Node
 public:
     S3UploaderNode(Aws::SDKOptions &options) : Node("s3_uploader_node"), aws_options_(options)
     {
-        initializeAwsSdk();
         this->declare_parameter<std::string>("filePrefix", "/csv_test/");
         this->get_parameter("filePrefix", file_prefix_);
         this->declare_parameter<std::string>("bucketName", "surfwec-dev");
         this->get_parameter("bucketName", bucket_name_);
+        const auto region = this->declare_parameter<std::string>("region", "");
+        if (!region.empty())
+        {
+            client_config_.region = region.c_str();
+        }
+        initializeAwsSdk();
         this->declare_parameter<bool>("upload_mcap", false);
         upload_mcap = this->get_parameter("upload_mcap").as_bool();
         this->declare_parameter<bool>("upload_csv", true);
@@ -45,8 +50,9 @@ private:
     void initializeAwsSdk()
     {
         // Uses default credentials from ~/.aws/credentials and config from ~/.aws/config
-        s3_client_ = std::make_shared<Aws::S3::S3Client>();
+        s3_client_ = std::make_shared<Aws::S3::S3Client>(client_config_);
         failed_files.clear();
+        RCLCPP_INFO(this->get_logger(), "S3 client region: %s", client_config_.region.c_str());
     }
 
     void uploadCallback(const rosbag2_interfaces::msg::WriteSplitEvent::SharedPtr msg)
@@ -86,7 +92,7 @@ private:
             // Recreate S3 client on retry to handle connection issues
             if (attempt > 0)
             {
-                s3_client_ = std::make_shared<Aws::S3::S3Client>();
+                s3_client_ = std::make_shared<Aws::S3::S3Client>(client_config_);
             }
 
             Aws::S3::Model::PutObjectRequest request;

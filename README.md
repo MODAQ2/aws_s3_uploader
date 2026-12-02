@@ -54,6 +54,27 @@ This repo requires the bag_recorder node to be running.
 
 https://github.com/MODAQ2/bag_recorder
 
+## S3 region
+
+Set the `region` ROS parameter to the bucket's AWS region, for example:
+
+```yaml
+AWSUploader:
+  ros__parameters:
+    bucketName: "my-bucket"
+    region: "us-west-2"
+```
+
+If `region` is empty or omitted, the AWS SDK's default region configuration is
+used. A `PermanentRedirect` error usually means the configured region does
+not match the bucket's region. Check it with:
+
+```bash
+aws s3api get-bucket-location --bucket my-bucket
+```
+
+An empty `LocationConstraint` means `us-east-1`.
+
 
 ## csv uploader
 You can also use this ros2 package to upload status csv's to S3 for MODAQ:Web. Everytime a CSV is finished, publish the file path to /events/write_split like the bag recorder does for MCAP files. A status_logger ros2 node for generating the downsampled csv files is coming soon!
