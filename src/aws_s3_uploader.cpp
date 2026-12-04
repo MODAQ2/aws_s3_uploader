@@ -29,8 +29,8 @@ public:
         upload_mcap = this->get_parameter("upload_mcap").as_bool();
         this->declare_parameter<bool>("upload_csv", true);
         upload_csv = this->get_parameter("upload_csv").as_bool();
-        this->declare_parameter<bool>("delete_csv_on_success", false);
-        del_csv = this->get_parameter("delete_csv_on_success").as_bool();
+        this->declare_parameter<bool>("delete_file_on_success", false);
+        del_file = this->get_parameter("delete_file_on_success").as_bool();
         this->declare_parameter<int>("max_files_in_retry_buffer", 3);
         max_files_in_retry_buffer = (size_t) this->get_parameter("max_files_in_retry_buffer").as_int();
 
@@ -115,8 +115,8 @@ private:
             if (outcome.IsSuccess())
             {
                 RCLCPP_INFO(this->get_logger(), "Uploaded file '%s' to bucket '%s' ; deleting: '%s' ", 
-                           file_name.c_str(), bucket_name.c_str(), del_csv?"true":"false");
-                if (del_csv){
+                           file_name.c_str(), bucket_name.c_str(), del_file?"true":"false");
+                if (del_file){
                     std::remove(file_name.c_str());
                 }
                 
@@ -206,7 +206,7 @@ private:
             if (outcome.IsSuccess())
             {
                 RCLCPP_INFO(this->get_logger(), "Successfully uploaded previously failed file: %s", file_name.c_str());
-                if (del_csv)
+                if (del_file)
                 {
                     std::remove(file_name.c_str());
                 }
@@ -243,7 +243,7 @@ private:
     std::string bucket_name_;
     bool upload_mcap;
     bool upload_csv;
-    bool del_csv;
+    bool del_file;
     size_t max_files_in_retry_buffer;
     std::vector<std::string> failed_files;
 };
